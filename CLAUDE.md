@@ -17,6 +17,15 @@
 - 배포본 js는 `tools/obfuscate.sh`로 가볍게 난독화한다(레포 원본은 그대로, 테스트 훅 `window.__fs`는 배포본에서 뺀다). 소스를 막는 게 아니라 읽기 어렵게만 한다. 숨겨야 할 로직은 서버로 옮길 것. 애니메이션이 느려지는 흐름 꼬기 옵션은 켜지 않는다
 - 서버는 develop을 pull해서 손으로 배포. 서버 변경이 들어 있는 PR은 프론트가 먼저 나가도 깨지지 않게(기존 응답과 호환되게) 만들고, 합친 뒤 바로 서버를 배포한다
 
+## 토스 미니앱 (앱인토스)
+
+- 같은 코드를 토스 앱 안 미니앱으로도 낸다. 웹 사이트 배포는 그대로이고, 토스용은 `npm install` 후 `npm run toss:build`로 `dist/`와 `whose-fault.ait`를 만들어 콘솔에 올린다(`npm run toss:deploy` 또는 콘솔 업로드). dist와 .ait는 커밋하지 않는다
+- `apps-in-toss.config.ts`의 appName `whose-fault`는 콘솔에 등록한 앱 이름과 같아야 한다
+- `tools/build_toss.sh`가 dist/index.html의 app.js 앞에 `window.WF_TOSS=1`과 `js/toss-bridge.js`(toss/bridge.js를 esbuild로 묶은 것, `window.WFToss`)를 넣는다
+- app.js의 `TOSS`가 켜지면: 판결 투표와 관리 탭, 직접 그리기의 투표 올리기, 공유 미리보기 링크, 바닥글의 바깥 링크를 뺀다. 공유(`shareOut`)는 `Share.createLink`(intoss://whose-fault?...)와 `Share.sendMessage`로 보낸다. 판결 투표는 심사에서 사용자 글 관리(신고, 차단)를 따로 보기 때문에 첫 출시에서 뺐다
+- 앱 안 주소의 쿼리(`?q=qNN&f=`, `?from=share&g=`)가 딥링크로 그대로 넘어오는지는 콘솔 QR 테스트에서 확인할 것
+- 서버 CORS에 토스 출처 4개(`whose-fault.{apps,private-apps,web,private-web}.tossmini.com`)를 허용한다. 서버 `.env`의 ALLOWED_ORIGINS에도 넣어야 한다
+
 ## 문서 작성 규칙
 
 - 가운뎃점 기호(U+00B7)를 쓰지 않는다 (코드, 화면 문구, 문서 모두)

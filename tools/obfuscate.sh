@@ -6,7 +6,8 @@
 set -euo pipefail
 SITE="${1:?site dir}"
 # 테스트용 훅은 배포본에서 뺀다
-sed -i '/^window.__fs=/d' "$SITE/js/app.js"
+# -i.bak: 맥(BSD sed)에서도 돌게
+sed -i.bak '/^window.__fs=/d' "$SITE/js/app.js" && rm -f "$SITE/js/app.js.bak"
 for f in $(ls "$SITE"/js/*.js | grep -v "\.obf\.js$"); do
   npx --yes javascript-obfuscator@4.2.2 "$f" --output "${f%.js}.obf.js" \
     --compact true --simplify true \

@@ -2,6 +2,8 @@
 'use strict';
 /* ========== 기본 수학 ========== */
 const CX=500, CY=500, CAR_L=72, CAR_W=36, KMH=4.44;
+// 토스 미니앱(앱인토스)으로 빌드하면 window.WF_TOSS가 켜진다 (tools/build_toss.sh). 판결 투표와 관리, 바깥 링크를 빼고 공유는 토스 공유로
+const TOSS=!!window.WF_TOSS;
 const V=(x,y)=>({x,y});
 const add=(a,b)=>V(a.x+b.x,a.y+b.y), sub=(a,b)=>V(a.x-b.x,a.y-b.y), mul=(a,k)=>V(a.x*k,a.y*k);
 const len=a=>Math.hypot(a.x,a.y), neg=a=>V(-a.x,-a.y);
@@ -977,15 +979,20 @@ $('qSubmit').onclick=()=>{
     if(quiz.single){history.replaceState(null,'',location.pathname);quizStart();window.scrollTo({top:0,behavior:'smooth'});return;}
     quiz.i++;if(quiz.i>=quiz.order.length)quizEnd();else{quizRender();window.scrollTo({top:0,behavior:'smooth'});}};
 };
+// 공유: 토스 안에서는 토스 공유 링크(intoss://)로, 밖에서는 기존처럼 웹 공유 또는 복사
+// path = 앱 안에서 열 쿼리(예: '?q=q07&f=40'), url = 웹 주소(카톡 미리보기 페이지)
+async function shareOut(text,url,path,msgEl,copied){
+  if(TOSS&&window.WFToss){try{await window.WFToss.share(text,path);return;}catch(err){/* 토스 공유 실패 시 아래 복사로 */}}
+  try{if(navigator.share&&!TOSS){await navigator.share({title:'몇 대 몇?',text,url});return;}}catch(err){if(err&&err.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(text+'\n'+url);msgEl.innerHTML=`<div class="msg">${copied}</div>`;}
+  catch(_){msgEl.innerHTML='<div class="msg"></div>';msgEl.firstChild.textContent=text+' '+url;}
+}
 // 문제 하나를 링크로 보낸다. 내 답(f)을 담아서 친구 화면에 비교로 보여준다. 정답은 링크에 넣지 않는다
 async function askFriend(q,g,diff,msgEl){
   track('qshare_click',null,q.id);
   const url=q.id[0]==='d'?`${SHARE_BASE}?q=${q.id}&f=${g}`:`${SHARE_BASE}q/${q.id}.html?f=${g}`; // 심화 문제는 미리보기 페이지가 없어서 앱 주소로 바로
   const text=diff>0?`이 사고 몇 대 몇인지 나는 틀렸어. 너는 맞힐 수 있어? "${q.t}"`:`이 사고 몇 대 몇일까? 너도 맞혀 봐. "${q.t}"`;
-  try{if(navigator.share){await navigator.share({title:'몇 대 몇? 이 사고 맞혀 봐',text,url});return;}}catch(err){if(err&&err.name==='AbortError')return;}
-  const m=msgEl||$('qAskMsg');
-  try{await navigator.clipboard.writeText(text+'\n'+url);m.innerHTML='<div class="msg">링크를 복사했어요. 카톡에 붙여넣으면 문제 카드가 함께 보여요.</div>';}
-  catch(_){m.innerHTML='<div class="msg"></div>';m.firstChild.textContent=text+' '+url;}
+  await shareOut(text,url,`?q=${q.id}&f=${g}`,msgEl||$('qAskMsg'),'링크를 복사했어요. 카톡에 붙여넣으면 문제 카드가 함께 보여요.');
 }
 // 푼 문제 기록 (문제 id -> 내 마지막 답). 전체 문제 목록에 표시
 const SOLVED_KEY='wf_solved';
@@ -1074,16 +1081,14 @@ function showEnd(d,past){
   $('quizCard').classList.add('hidden');$('qLast').classList.add('hidden');$('qAll').classList.remove('hidden');const e=$('quizEnd');e.classList.remove('hidden');
   e.innerHTML=`<div class="final"><div style="font-size:13px;color:var(--sub);font-weight:700">내 과실 판단력</div><div class="score">${pct}<span style="font-size:22px;color:var(--sub)"> / 100</span></div><div class="gbadge">${d.deep?'심화 ':''}${g.badge}</div><div class="grade">${g.name}</div><p>${g.tag}</p></div><button class="btn" id="qShare">결과 공유하기</button><div class="row"><a class="btn ghost" id="qPreview" target="_blank" rel="noopener">공유 페이지 보기</a><button class="btn ghost" id="qAgain">다시 도전</button></div>${d.deep?'':'<button class="btn deep" id="qDeep">심화 모드 도전하기</button><p class="deephint">수정요소가 두세 개씩 겹치는 문제예요. 과속에 휴대폰에 음주까지.</p>'}<div id="qShareMsg"></div>`;
   if(!d.deep)$('qDeep').onclick=()=>{setQuizMode(true);window.scrollTo({top:0,behavior:'smooth'});};
-  $('qPreview').href=url;
+  $('qPreview').href=url;if(TOSS)$('qPreview').classList.add('hidden');
   $('qAgain').onclick=()=>{quiz.deep=!!d.deep;paintMode();quizStart();window.scrollTo({top:0,behavior:'smooth'});};
   if(past)e.firstChild.firstChild.textContent=`지난번 내 과실 판단력 (${new Date(d.at||Date.now()).toLocaleDateString('ko-KR')})`;
   wrongList(e,d.log);
   $('qShare').onclick=async()=>{
     track('share_click',g.slug);
     const text=`몇 대 몇? 과실비율 퀴즈${d.deep?' 심화 모드':''} ${pct}점, 내 등급은 "${g.name}" (${d.deep?'심화 ':''}${g.badge})! 당신의 과실 판단력은?`;
-    try{if(navigator.share){await navigator.share({title:'몇 대 몇? 과실비율 퀴즈',text,url});return;}}catch(err){if(err&&err.name==='AbortError')return;}
-    try{await navigator.clipboard.writeText(text+'\n'+url);$('qShareMsg').innerHTML='<div class="msg">링크를 복사했어요. 카톡에 붙여넣으면 등급 카드가 함께 보여요.</div>';}
-    catch(_){const mm=$('qShareMsg');mm.innerHTML='<div class="msg"></div>';mm.firstChild.textContent=text+' '+url;}};
+    await shareOut(text,url,`?from=share&g=${g.slug}`,$('qShareMsg'),'링크를 복사했어요. 카톡에 붙여넣으면 등급 카드가 함께 보여요.');};
   setHint('');
 }
 
@@ -1175,7 +1180,8 @@ function showDrawResult(){
   const sp=D.lastSpec;if(!sp)return;const sc=buildScene(sp),res=sc.res,out=$('drawResult');
   if(res.none||!sc.impact){out.innerHTML='<div class="msg">두 차 경로가 만나지 않아서 사고가 나지 않았어요. 경로를 겹치게 다시 그려보세요.</div>';return;}
   if(res.base)out.innerHTML=`<div class="reveal">${ratioBar(res.final[0],res.final[1])}${explainHTML(res)}</div>`;
-  else out.innerHTML=`<div class="msg warn">${res.msg||'이 조합은 아직 기준표에 넣지 않은 유형이에요.'} 판결 투표에 올려서 사람들 판단을 받아보세요!</div>`;
+  else out.innerHTML=`<div class="msg warn">${res.msg||'이 조합은 아직 기준표에 넣지 않은 유형이에요.'}${TOSS?'':' 판결 투표에 올려서 사람들 판단을 받아보세요!'}</div>`;
+  if(TOSS)return;
   $('uploadCard').classList.remove('hidden');$('upTitle').value='';$('upTitle').placeholder=describe(sc.N);$('upDesc').value='';$('upMsg').innerHTML='';
   $('upBtn').disabled=!apiOk;if(!apiOk)$('upMsg').innerHTML='<div class="msg warn">투표 서버에 연결할 수 없어요. 잠시 후 다시 시도해주세요.</div>';
 }
@@ -1249,7 +1255,7 @@ async function initCaps(){
   token=store.get('wf_token');adminToken=store.get('wf_admin');
   try{await ensureSession();apiOk=true;}catch(_){apiOk=false;}
   if(adminToken){try{await api('GET','/api/admin/me');isOwner=true;}catch(_){isOwner=false;}}
-  if(isOwner||new URLSearchParams(location.search).has('admin'))$('adminTab').classList.remove('hidden');
+  if(!TOSS&&(isOwner||new URLSearchParams(location.search).has('admin')))$('adminTab').classList.remove('hidden');
   capsReady(apiOk);
 }
 function capsReady(ok){
@@ -1554,6 +1560,11 @@ function renderAdmin(){
 
 /* ========== 시작 ========== */
 window.__fs={Q,QD,normalize,judge,buildScene,play,MAPS}; // 테스트용 훅
+// 토스 미니앱: 판결 투표 탭을 빼고, 바깥 사이트로 나가는 링크는 글자로만 둔다
+if(TOSS){
+  const vb=document.querySelector('[data-mode="vote"]');if(vb)vb.classList.add('hidden');
+  document.querySelectorAll('.foot a').forEach(a=>a.replaceWith(document.createTextNode(a.textContent)));
+}
 capsPromise=initCaps();
 document.querySelectorAll('#qMode button').forEach(b=>b.onclick=()=>{const d=b.dataset.q==='deep';if(d!==quiz.deep||quiz.single||quiz.i>=quiz.order.length){setQuizMode(d);window.scrollTo({top:0,behavior:'smooth'});}});
 $('qAll').onclick=()=>{showBank();window.scrollTo({top:0,behavior:'smooth'});};

@@ -1,0 +1,14 @@
+{
+  "name": "whose-fault",
+  "private": true,
+  "description": "몇 대 몇? 토스 미니앱(앱인토스) 빌드용. 웹 사이트(GitHub Pages)는 이 파일 없이 그대로 배포된다",
+  "scripts": {
+    "toss:build": "bash tools/build_toss.sh",
+    "toss:deploy": "ait deploy"
+  },
+  "devDependencies": {
+    "@apps-in-toss/web-framework": "3.12.2",
+    "esbuild": "^0.24.0",
+    "javascript-obfuscator": "4.2.2"
+  }
+}

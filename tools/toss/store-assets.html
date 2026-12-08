@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<!-- 앱인토스 콘솔용 로고와 썸네일. tools/toss/render_store.py가 ?kind=logo|logo-dark|thumb 로 찍는다 -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Noto Sans CJK KR','Noto Sans KR',sans-serif;color:#1c1f24;overflow:hidden}
+.scene{position:absolute;overflow:hidden}
+.grass{position:absolute;inset:0;background:#dbe5cf}
+.v,.h{position:absolute;background:#50565f;box-shadow:0 0 0 14px #cdc7bb}
+.cw{position:absolute;background:repeating-linear-gradient(90deg,#f2f2f2 0 14px,transparent 14px 28px)}
+.cw.r{background:repeating-linear-gradient(180deg,#f2f2f2 0 14px,transparent 14px 28px)}
+.cl{position:absolute;background:#f2c230}
+.car{position:absolute;width:120px;height:60px;border-radius:18px;box-shadow:4px 8px 0 rgba(0,0,0,.2)}
+.car::before{content:'';position:absolute;left:30px;top:9px;width:50px;height:42px;border-radius:10px;background:rgba(0,0,0,.12)}
+.car::after{content:'';position:absolute;left:78px;top:9px;width:14px;height:42px;border-radius:4px;background:rgba(22,30,42,.8)}
+.ca{background:linear-gradient(180deg,#6b97ff,#2f6bff 50%,#2350c2)}
+.cb{background:linear-gradient(180deg,#ff8285,#ff4a4f 50%,#c9353a)}
+.boom{position:absolute;width:130px;height:130px}
+.ratio{position:absolute;display:flex;align-items:baseline;gap:10px;background:#fff;padding:14px 26px;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.15);font-weight:900;font-size:46px}
+.ratio .a{color:#2f6bff}.ratio .b{color:#ff4a4f}.ratio small{font-size:22px;color:#6b7079}
+.dark .grass{background:#2b3a2e}.dark .v,.dark .h{background:#3a3f47;box-shadow:0 0 0 14px #59544b}
+.panel{position:absolute;left:0;top:0;height:100%;background:#f3f1ec;display:flex;flex-direction:column}
+.panel::after{content:'';position:absolute;right:-60px;top:0;width:120px;height:100%;background:#f3f1ec;transform:skewX(-8deg)}
+.panel>*{position:relative;z-index:1}
+.brand{font-size:40px;font-weight:900;letter-spacing:-1px}.brand em{font-style:normal;color:#ff4a4f}
+.sub{font-size:24px;color:#6b7079;margin-top:2px}
+.lead{margin-top:auto;font-size:28px;font-weight:700;color:#3d4148}
+.big{font-size:66px;font-weight:900;letter-spacing:-2px;line-height:1.12;margin-top:8px;word-break:keep-all}
+.tag{margin-top:18px;font-size:26px;color:#3d4148;line-height:1.45;word-break:keep-all}
+</style></head>
+<body>
+<script>
+const kind=new URLSearchParams(location.search).get('kind')||'logo';
+const boom='<svg class="boom" viewBox="0 0 130 130"><g fill="#ffd43b" stroke="#fff" stroke-width="4" stroke-linejoin="round"><path d="M65 8 L76 46 L116 30 L88 62 L124 82 L82 82 L90 122 L64 92 L38 122 L44 84 L6 86 L40 62 L12 30 L52 46 Z"/></g><path d="M65 36 L71 56 L92 50 L78 66 L96 78 L74 78 L78 98 L64 84 L50 98 L54 80 L34 80 L52 66 L38 50 L58 56 Z" fill="#ff8a00"/></svg>';
+// 교차로 한 장면: (cx,cy)가 교차로 가운데
+function crossing(cx,cy,w,h){
+  const R=95;
+  return `<div class="grass"></div>
+  <div class="v" style="left:${cx-R}px;top:-40px;width:${2*R}px;height:${h+80}px"></div>
+  <div class="h" style="left:-40px;top:${cy-R}px;width:${w+80}px;height:${2*R}px"></div>
+  <div class="cl" style="left:${cx-3}px;top:-20px;width:3px;height:${cy-R-40+20}px"></div><div class="cl" style="left:${cx+3}px;top:-20px;width:3px;height:${cy-R-40+20}px"></div>
+  <div class="cl" style="left:${cx-3}px;top:${cy+R+40}px;width:3px;height:${h}px"></div><div class="cl" style="left:${cx+3}px;top:${cy+R+40}px;width:3px;height:${h}px"></div>
+  <div class="cl" style="left:${cx+R+40}px;top:${cy-3}px;width:${w}px;height:3px"></div><div class="cl" style="left:${cx+R+40}px;top:${cy+3}px;width:${w}px;height:3px"></div>
+  <div class="cl" style="left:-20px;top:${cy-3}px;width:${cx-R-40+20}px;height:3px"></div><div class="cl" style="left:-20px;top:${cy+3}px;width:${cx-R-40+20}px;height:3px"></div>
+  <div class="cw" style="left:${cx-R+2}px;top:${cy-R-40}px;width:${2*R-4}px;height:34px"></div>
+  <div class="cw" style="left:${cx-R+2}px;top:${cy+R+6}px;width:${2*R-4}px;height:34px"></div>
+  <div class="car ca" style="left:${cx-50}px;top:${cy+40}px;transform:rotate(-90deg)"></div>
+  <div class="car cb" style="left:${cx+22}px;top:${cy-45}px;transform:rotate(180deg)"></div>
+  <div style="position:absolute;left:${cx-30}px;top:${cy-55}px">${boom}</div>`;
+}
+let html='';
+if(kind==='thumb'){
+  // 1200x514 로 그리고 1.61배로 찍어 1932x828
+  document.body.style.cssText+='width:1200px;height:514px;position:relative;background:#f3f1ec';
+  html=`<div class="scene" style="left:0;top:0;width:1200px;height:514px">${crossing(865,250,1200,514)}</div>
+  <div class="panel" style="width:640px;padding:46px 56px">
+    <div class="brand">몇 대 <em>몇?</em></div><div class="sub">자동차 사고 과실비율 퀴즈</div>
+    <div class="lead">사고 장면을 보고</div><div class="big">몇 대 몇인지<br>맞혀보세요</div>
+    <div class="tag">신호위반, 비보호 좌회전, 유턴, 꼬리물기</div></div>
+  <div class="ratio" style="right:56px;bottom:44px"><span class="a">?</span><small>:</small><span class="b">?</span></div>`;
+}else{
+  // 로고 300x300 을 2배로 찍어 600x600. 가장자리가 둥글게 잘려도 되게 가운데에 모음
+  const dark=kind==='logo-dark';
+  document.body.style.cssText+='width:300px;height:300px;position:relative';
+  html=`<div class="scene ${dark?'dark':''}" style="left:0;top:0;width:300px;height:300px">${crossing(150,150,300,300)}</div>`;
+}
+document.body.innerHTML=html;
+</script>
+</body></html>
